@@ -32,25 +32,23 @@ func InitLogger() {
 		ConsoleSeparator: "  ", // Separator between elements in console output
 	}
 
-	// Configure the core for file logging
-	logFile, err := os.OpenFile("modrinth-updater.log", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
-	if err != nil {
-		log.Fatalf("can't open log file: %v", err)
+	writers := []zapcore.WriteSyncer{zapcore.AddSync(os.Stderr)}
+	logPath := "modrinth-updater.log"
+	if logFile, err := os.OpenFile(logPath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644); err != nil {
+		log.Printf("warning: can't open %s (%v), logging to stderr only", logPath, err)
+	} else {
+		writers = append(writers, zapcore.AddSync(logFile))
 	}
-	fileWriter := zapcore.AddSync(logFile)
 
-	// Create a core that writes INFO level and above logs to the file
 	core := zapcore.NewCore(
-		zapcore.NewConsoleEncoder(encoderCfg), // Use ConsoleEncoder with custom config
-		fileWriter,
-		zap.InfoLevel, // Log InfoLevel and above to file
+		zapcore.NewConsoleEncoder(encoderCfg),
+		zapcore.NewMultiWriteSyncer(writers...),
+		zap.InfoLevel,
 	)
 
-	// Build the logger
-	ZapLogger = zap.New(core) // Removed AddCaller() and AddStacktrace(zap.ErrorLevel) for cleaner output
-
+	ZapLogger = zap.New(core)
 	Log = ZapLogger.Sugar()
-	Log.Info("Logger initialized, logging to modrinth-updater.log") // Log initialization message
+	Log.Info("Logger initialized")
 
 	// Ensure the deferred Sync happens
 	// The Sync function remains the same, but it should be called on shutdown (e.g., in main.go)

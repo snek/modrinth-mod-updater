@@ -28,10 +28,14 @@ and downloads them to the 'mods' directory.`,
 	Run: func(cmd *cobra.Command, _ []string) {
 		logger.Log.Info("Running update command...")
 
-		// Get the force flag value
 		forceUpdate, _ := cmd.Flags().GetBool("force")
+		noTUI, _ := cmd.Flags().GetBool("no-tui")
 
-		// Run update with TUI
+		if noTUI {
+			runUpdate(forceUpdate, nil)
+			return
+		}
+
 		p := tea.NewProgram(initialUpdateModel(forceUpdate))
 		if _, err := p.Run(); err != nil {
 			logger.Log.Fatalw("Failed to run update UI", zap.Error(err))
@@ -43,8 +47,8 @@ and downloads them to the 'mods' directory.`,
 func init() {
 	rootCmd.AddCommand(updateCmd)
 
-	// Add flags for the update command
 	updateCmd.Flags().BoolP("force", "f", false, "Force redownload of all mods regardless of version")
+	updateCmd.Flags().Bool("no-tui", false, "Run without interactive UI (for scripts and CI)")
 }
 
 func runUpdate(forceUpdate bool, progressChan chan<- UpdateProgressMsg) {
@@ -70,7 +74,7 @@ func runUpdate(forceUpdate bool, progressChan chan<- UpdateProgressMsg) {
 		return
 	}
 
-	logger.Log.Infof("Found %d followed projects. Checking for updates for Minecraft %s (%s)...",
+	logger.Log.Infof("Found %d followed projects. Checking for updates for Minecraft %s (%s loader)...",
 		len(followedProjects), cfg.MinecraftVersion, cfg.MinecraftLoader)
 
 	sendMsg(UpdateProgressMsg{Type: "status", Message: fmt.Sprintf("Checking %d projects...", len(followedProjects))})
@@ -120,7 +124,10 @@ func processProject(p modrinth.Project, cfg *config.Config, client *modrinth.Cli
 	}
 
 	if len(versions) == 0 {
-		goroutineLogger.Info("  No compatible versions found.")
+		goroutineLogger.Infow("  No compatible versions found.",
+			zap.String("game_version", cfg.MinecraftVersion),
+			zap.String("loader", cfg.MinecraftLoader),
+		)
 		return
 	}
 

@@ -27,8 +27,11 @@ func bootstrap(path string) (config.Config, *modrinth.Client) {
 	if cfg.ModrinthAPIKey == "" {
 		logger.Log.Fatal("Error: MODRINTH_API_KEY must be set.")
 	}
-	if cfg.MinecraftVersion == "" || cfg.MinecraftLoader == "" {
-		logger.Log.Fatal("Error: MINECRAFT_VERSION and MINECRAFT_LOADER must be set.")
+	if cfg.MinecraftVersion == "" {
+		logger.Log.Fatal("Error: could not resolve MINECRAFT_VERSION (set MINECRAFT_VERSION, run minecraft-updater, or check Fabric Meta).")
+	}
+	if cfg.MinecraftLoader == "" {
+		logger.Log.Fatal("Error: MINECRAFT_LOADER must be set.")
 	}
 
 	client, err := modrinth.NewClient(cfg)

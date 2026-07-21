@@ -35,3 +35,22 @@ func TestCalculateSHA1FileNotFound(t *testing.T) {
 		t.Error("Expected error for non-existent file")
 	}
 }
+
+func TestShouldSkipModDir(t *testing.T) {
+	tests := []struct {
+		name string
+		want bool
+	}{
+		{"versions", true},
+		{".disabled-26.1", true},
+		{".git", true},
+		{"mods", false},
+		{"subdir", false},
+		{"disabled-26.1", false},
+	}
+	for _, tt := range tests {
+		if got := shouldSkipModDir(tt.name); got != tt.want {
+			t.Errorf("shouldSkipModDir(%q) = %v, want %v", tt.name, got, tt.want)
+		}
+	}
+}

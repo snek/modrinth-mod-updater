@@ -46,9 +46,16 @@ func importInstalledMods(client *modrinth.Client, minecraftDir string) error {
 	return nil
 }
 
+// shouldSkipModDir reports directories that must not be scanned for installable mods.
+// - "versions": archived previous releases (KEEP_OLD_VERSIONS)
+// - names starting with '.': e.g. .disabled-26.1 (manual version-upgrade stash)
+func shouldSkipModDir(name string) bool {
+	return name == "versions" || strings.HasPrefix(name, ".")
+}
+
 func processModFile(client *modrinth.Client, path string, info os.FileInfo) error {
 	if info.IsDir() {
-		if info.Name() == "versions" {
+		if shouldSkipModDir(info.Name()) {
 			return filepath.SkipDir
 		}
 		return nil
@@ -81,6 +88,16 @@ func processModFile(client *modrinth.Client, path string, info os.FileInfo) erro
 	project, err := client.GetProject(version.ProjectID)
 	if err != nil {
 		logger.Log.Warnw("Failed to get project details", zap.String("project_id", version.ProjectID), zap.Error(err))
+		return nil
+	}
+
+	// project_slug is unique; an older jar for the same project must not be imported.
+	db.DB.Model(&db.Mod{}).Where("project_slug = ?", project.Slug).Count(&count)
+	if count > 0 {
+		logger.Log.Debugw("Skipping import; project already tracked",
+			zap.String("slug", project.Slug),
+			zap.String("file", filename),
+		)
 		return nil
 	}
 

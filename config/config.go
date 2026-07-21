@@ -46,6 +46,10 @@ func LoadConfig(path string) (config Config, err error) {
 
 	processConfigDefaults(&config)
 
+	if err := resolveMinecraftVersion(&config); err != nil {
+		return Config{}, err
+	}
+
 	if err := validateAndEnsureDirectories(&config); err != nil {
 		return Config{}, err
 	}
